@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+  <title>SkyCast Pro — Smart Weather Intelligence</title>
+  <link rel="stylesheet" href="css/main.css"/>
+  <link rel="stylesheet" href="css/home.css"/>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+</head>
+<body>
+<canvas id="bgCanvas"></canvas>
+<div class="orb-layer"><div class="orb orb-a"></div><div class="orb orb-b"></div><div class="orb orb-c"></div></div>
+
+<!-- NAV -->
+<nav class="nav">
+  <a href="index.html" class="nav-brand">
+    <div class="nav-brand-icon">🌤</div>
+    <span class="nav-brand-name">Sky<span>Cast</span> Pro</span>
+  </a>
+  <div class="nav-links">
+    <a href="index.html" class="nav-link active">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/></svg>Home
+    </a>
+    <a href="pages/forecast.html" class="nav-link">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>Forecast
+    </a>
+    <a href="pages/map.html" class="nav-link">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6"/><line x1="8" y1="2" x2="8" y2="18"/><line x1="16" y1="6" x2="16" y2="22"/></svg>World Map
+    </a>
+    <a href="pages/stats.html" class="nav-link">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>Stats
+    </a>
+    <a href="pages/alerts.html" class="nav-link">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>Alerts
+    </a>
+  </div>
+  <div class="nav-right">
+    <div class="unit-toggle">
+      <button class="u-btn active" data-unit="C" onclick="setUnit('C')">°C</button>
+      <button class="u-btn" data-unit="F" onclick="setUnit('F')">°F</button>
+    </div>
+    <button class="nav-mic" onclick="toggleVoice()" title="Voice Assistant">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="2" width="6" height="11" rx="3"/><path d="M19 10v2a7 7 0 01-14 0v-2M12 19v4M8 23h8"/></svg>
+    </button>
+    <button class="nav-hamburger" onclick="toggleMobileMenu()">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+    </button>
+  </div>
+</nav>
+
+<!-- Mobile Menu -->
+<div class="mobile-menu" id="mobileMenu">
+  <a href="index.html" class="nav-link active">🏠 Home</a>
+  <a href="pages/forecast.html" class="nav-link">📅 Forecast</a>
+  <a href="pages/map.html" class="nav-link">🗺 World Map</a>
+  <a href="pages/stats.html" class="nav-link">📊 Stats</a>
+  <a href="pages/alerts.html" class="nav-link">⚠️ Alerts</a>
+</div>
+
+<!-- Voice Panel -->
+<div class="voice-panel" id="voicePanel">
+  <div class="vp-head"><h3>🎙 Voice Assistant</h3><button class="vp-close" onclick="toggleVoice()">✕</button></div>
+  <div class="vp-bars" id="vpBars"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
+  <p class="vp-status" id="vpStatus">Say something or tap a command</p>
+  <p class="vp-heard" id="vpHeard"></p>
+  <div class="vp-answer" id="vpAnswer">Ask me anything about the weather!</div>
+  <div class="vp-chips">
+    <button onclick="askVoice(\"what's the weather?\")">Today's weather</button>
+    <button onclick="askVoice(\"what should I wear?\")">What to wear</button>
+    <button onclick="askVoice(\"will it rain?\")">Rain?</button>
+    <button onclick="askVoice(\"how's the wind?\")">Wind</button>
+    <button onclick="askVoice(\"show me the forecast\")">Forecast</button>
+    <button onclick="askVoice(\"what's the UV index?\")">UV Index</button>
+  </div>
+</div>
+
+<!-- MAIN -->
+<main class="page">
+
+  <!-- Hero Search (shown before data loads) -->
+  <div id="heroSearch" class="hero-search">
+    <h1>Your Personal<br/><span>Weather Intelligence</span></h1>
+    <p>Real-time weather, AI insights, 7-day forecasts — no account needed</p>
+    <div class="hero-search-wrap">
+      <div class="search-bar">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg>
+        <input id="searchInput" type="text" placeholder="Search any city worldwide…" onkeydown="if(event.key==='Enter')doSearch()"/>
+        <button class="sb-loc" onclick="autoLocate()" title="Use my location">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="9" stroke-dasharray="3 3"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2"/></svg>
+        </button>
+        <button class="sb-go" onclick="doSearch()">Search</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Loading -->
+  <div id="stateLoad" class="state-center" style="display:none">
+    <div class="spin"></div>
+    <p id="loadMsg">Detecting your location…</p>
+  </div>
+  <!-- Error -->
+  <div id="stateErr" class="state-center" style="display:none">
+    <div style="font-size:48px">⚠</div>
+    <h3>Oops!</h3>
+    <p id="errMsg">Something went wrong.</p>
+    <button class="btn-primary" onclick="autoLocate()">Try Again</button>
+  </div>
+
+  <!-- Content -->
+  <div id="content" style="display:none">
+
+    <!-- Mini search bar in content view -->
+    <div style="margin-bottom:20px;display:flex;gap:10px;align-items:center">
+      <div class="search-bar" style="max-width:400px">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg>
+        <input id="searchInput2" type="text" placeholder="Search another city…" onkeydown="if(event.key==='Enter')doSearch2()"/>
+        <button class="sb-loc" onclick="autoLocate()">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="9" stroke-dasharray="3 3"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2"/></svg>
+        </button>
+        <button class="sb-go" onclick="doSearch2()">Go</button>
+      </div>
+      <a href="pages/forecast.html" class="btn-ghost">Full Forecast →</a>
+    </div>
+
+    <!-- Now Hero -->
+    <div class="now-hero">
+      <div class="card now-main anim-up">
+        <div class="now-city" id="nowCity">—</div>
+        <div class="now-region" id="nowRegion">—</div>
+        <div class="now-temp-row">
+          <span class="now-temp" id="nowTemp">—</span>
+          <span class="now-temp-unit unit-label">°C</span>
+        </div>
+        <div class="now-desc" id="nowDesc">—</div>
+        <div class="now-feels">Feels like <b id="nowFeels">—</b></div>
+        <div class="now-time" id="nowTime">—</div>
+      </div>
+      <div class="now-side">
+        <div class="card now-emoji-card anim-up" style="animation-delay:.1s">
+          <div class="now-emoji" id="nowEmoji">🌤</div>
+          <div class="now-condition-tag" id="nowTag">—</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Stats Grid -->
+    <div class="stats-grid" id="statsGrid"></div>
+
+    <!-- 7-Day Strip -->
+    <div class="sec-label"><h2>7-Day Forecast</h2><a href="pages/forecast.html" class="badge">FULL →</a></div>
+    <div class="week-strip" id="weekStrip"></div>
+
+    <!-- AI Suggestions -->
+    <div class="sec-label"><span class="badge">AI</span><h2>Smart Suggestions</h2></div>
+    <div class="ai-strip" id="aiStrip"></div>
+
+    <!-- Charts -->
+    <div class="sec-label"><h2>Weather Charts</h2></div>
+    <div class="charts-row">
+      <div class="card chart-card">
+        <h3>Temperature <span class="chart-pill">24H</span></h3>
+        <canvas id="chartTemp"></canvas>
+      </div>
+      <div class="card chart-card">
+        <h3>Precipitation <span class="chart-pill">7D mm</span></h3>
+        <canvas id="chartRain"></canvas>
+      </div>
+    </div>
+
+    <!-- Hourly -->
+    <div class="sec-label"><h2>Hourly Breakdown</h2></div>
+    <div class="hourly-scroll" id="hourlyScroll"></div>
+
+    <!-- Bottom Grid -->
+    <div class="bottom-grid">
+      <div class="card sun-card">
+        <h3>☀️ Sun Tracker</h3>
+        <div class="sun-svg-wrap">
+          <svg class="sun-svg" viewBox="0 0 240 130" fill="none">
+            <defs>
+              <linearGradient id="sgrad" x1="0%" y1="0%" x2="100%" y2="0%">
+                <stop offset="0%" stop-color="#fcd34d"/>
+                <stop offset="100%" stop-color="#f97316"/>
+              </linearGradient>
+            </defs>
+            <path d="M16 115 Q120 -5 224 115" stroke="rgba(255,255,255,0.08)" stroke-width="2" fill="none"/>
+            <path id="sunArc" d="M16 115 Q120 -5 224 115" stroke="url(#sgrad)" stroke-width="3" fill="none" stroke-dasharray="340" stroke-dashoffset="200"/>
+            <circle cx="16" cy="115" r="5" fill="#fcd34d" opacity="0.4"/>
+            <circle cx="224" cy="115" r="5" fill="#f97316" opacity="0.4"/>
+            <circle id="sunBall" cx="120" cy="20" r="10" fill="#fcd34d" opacity="0.9"/>
+          </svg>
+        </div>
+        <div class="sun-row">
+          <div class="sun-item">🌅 <b id="srTime">—</b></div>
+          <div class="sun-item">🌇 <b id="ssTime">—</b></div>
+        </div>
+        <div class="sun-daylen">Day length: <b id="dayLen">—</b></div>
+      </div>
+      <div class="card compass-card">
+        <h3>🧭 Wind Compass</h3>
+        <div class="compass-inner">
+          <svg class="compass-svg" viewBox="0 0 140 140">
+            <circle cx="70" cy="70" r="62" fill="rgba(255,255,255,0.03)" stroke="rgba(255,255,255,0.08)" stroke-width="1.5"/>
+            <circle cx="70" cy="70" r="42" fill="none" stroke="rgba(255,255,255,0.05)" stroke-width="1"/>
+            <text x="70" y="16" text-anchor="middle" fill="rgba(232,240,254,0.4)" font-size="11" font-family="Rajdhani">N</text>
+            <text x="70" y="132" text-anchor="middle" fill="rgba(232,240,254,0.4)" font-size="11" font-family="Rajdhani">S</text>
+            <text x="12" y="74" text-anchor="middle" fill="rgba(232,240,254,0.4)" font-size="11" font-family="Rajdhani">W</text>
+            <text x="128" y="74" text-anchor="middle" fill="rgba(232,240,254,0.4)" font-size="11" font-family="Rajdhani">E</text>
+            <g id="needle" transform="rotate(0 70 70)">
+              <polygon points="70,18 74,70 70,80 66,70" fill="#0ff4c6"/>
+              <polygon points="70,122 74,70 70,80 66,70" fill="rgba(255,255,255,0.2)"/>
+            </g>
+            <circle cx="70" cy="70" r="5" fill="white" opacity="0.7"/>
+          </svg>
+          <div class="compass-data">
+            <div class="cd-val" id="windVal">—</div>
+            <div class="cd-dir" id="windDir">—</div>
+            <div class="cd-gust">Gusts: <b id="windGust">—</b></div>
+            <div class="cd-row">Pressure: <b id="pressure">—</b></div>
+            <div class="cd-row">Visibility: <b id="visibility">—</b></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- /content -->
+</main>
+
+<footer class="footer">
+  <p>SkyCast Pro · Powered by <a href="https://open-meteo.com" target="_blank">Open-Meteo</a> & <a href="https://openstreetmap.org" target="_blank">OpenStreetMap</a> · Free, open, no API key required</p>
+</footer>
+
+<script src="js/core.js"></script>
+<script src="js/home.js"></script>
+</body>
+</html>
